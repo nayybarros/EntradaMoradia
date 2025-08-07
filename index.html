@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Base Entrada Moradia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a4d3a 0%, #1a5f4a 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #0a4d3a;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header .subtitle {
+            color: #1a5f4a;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 5px solid;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .kpi-card.primary { border-color: #0a4d3a; }
+        .kpi-card.success { border-color: #1a5f4a; }
+        .kpi-card.warning { border-color: #66ffaa; }
+        .kpi-card.danger { border-color: #0a4d3a; }
+        
+        .kpi-card h3 {
+            color: #0a4d3a;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .kpi-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0a4d3a;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-card .subtitle {
+            color: #1a5f4a;
+            font-size: 0.9em;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h3 {
+            color: #0a4d3a;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .simulation-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .simulation-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+        
+        .tab-button {
+            background: #e8f5e8;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            color: #0a4d3a;
+        }
+        
+        .tab-button.active {
+            background: #1a5f4a;
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .simulation-content {
+            display: none;
+        }
+        
+        .simulation-content.active {
+            display: block;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .comparison-table th {
+            background: #0a4d3a;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .comparison-table td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+        
+        .alert.warning {
+            background: #fff3cd;
+            border-left: 4px solid #f39c12;
+            color: #856404;
+        }
+        
+        .alert.danger {
+            background: #f8d7da;
+            border-left: 4px solid #e74c3c;
+            color: #721c24;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1a5f4a, #0a4d3a);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .simulation-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Clientes Entrada Moradia</h1>
+            <div class="subtitle">Análise Estratégica - Agosto 2025</div>
+            <div style="display: flex; justify-content: center; gap: 30px; margin-top: 20px;">
+                <div><strong>215 Clientes</strong></div>
+                <div><strong>VGV: R$ 45,9M</strong></div>
+                <div><strong>Entrada Moradia: R$ 4,26M</strong></div>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card primary">
+                <h3>Vitória Acácia</h3>
+                <div class="value">128</div>
+                <div class="subtitle">Clientes (59.5%)</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 59.5%"></div>
+                </div>
+            </div>
+            
+            <div class="kpi-card success">
+                <h3>Vitória Senna</h3>
+                <div class="value">87</div>
+                <div class="subtitle">Clientes (40.5%)</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 40.5%"></div>
+                </div>
+            </div>
+            
+            <div class="kpi-card warning">
+                <h3>Renda Média</h3>
+                <div class="value">R$ 2.542</div>
+                <div class="subtitle">Por cliente</div>
+            </div>
+            
+            <div class="kpi-card danger">
+                <h3>Comprometimento</h3>
+                <div class="value">48%</div>
+                <div class="subtitle">Da renda média</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 48%; background: linear-gradient(90deg, #66ffaa, #1a5f4a);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h3>🏢 Distribuição por Empreendimento</h3>
+                <canvas id="empreendimentoChart"></canvas>
+            </div>
+            
+            <div class="chart-card">
+                <h3>💰 Custo de Comissão</h3>
+                <canvas id="comissaoChart"></canvas>
+                
+                <!-- Estrutura de Comissões -->
+                <div style="margin-top: 30px;">
+                    <h4 style="text-align: center; color: #0a4d3a; margin-bottom: 20px;">📋 Estrutura de Comissões por Categoria</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div style="background: #f8fff8; border-radius: 10px; padding: 20px; border-left: 4px solid #0a4d3a;">
+                            <h5 style="text-align: center; margin-bottom: 15px; color: #0a4d3a;">IMOB</h5>
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr style="background: #e8f5e8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600;">Gerente</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,08%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Regional</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,18%</td>
+                                </tr>
+                                <tr style="background: #e8f5e8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Coordenador</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,20%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Supervisor/Viabilizador</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,50%</td>
+                                </tr>
+                                <tr style="background: #e8f5e8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600;">IMOB</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: 600;">4,00%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">30% de 4%</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">1,20%</td>
+                                </tr>
+                            </table>
+                            <div style="margin-top: 15px; padding: 10px; background: #0a4d3a; color: white; border-radius: 5px;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span><strong>Vitória Senna:</strong></span>
+                                    <span><strong>0,96%</strong></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span><strong>Vitória Acácia:</strong></span>
+                                    <span><strong>2,16%</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="background: #f0fff0; border-radius: 10px; padding: 20px; border-left: 4px solid #1a5f4a;">
+                            <h5 style="text-align: center; margin-bottom: 15px; color: #1a5f4a;">HOUSE</h5>
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr style="background: #e8ffe8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600;">Gerente</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,08%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Regional</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,25%</td>
+                                </tr>
+                                <tr style="background: #e8ffe8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Coordenador</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,20%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">Coordenador HOUSE</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">0,25%</td>
+                                </tr>
+                                <tr style="background: #e8ffe8;">
+                                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: 600;">IMOB</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: 600;">4,00%</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; border: 1px solid #ddd;">30% de 4%</td>
+                                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">1,20%</td>
+                                </tr>
+                            </table>
+                            <div style="margin-top: 15px; padding: 10px; background: #1a5f4a; color: white; border-radius: 5px;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span><strong>Vitória Senna:</strong></span>
+                                    <span><strong>0,78%</strong></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span><strong>Vitória Acácia:</strong></span>
+                                    <span><strong>1,98%</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Indicadores de Alerta -->
+        <div class="simulation-section">
+            <h3 style="text-align: center; margin-bottom: 20px; color: #66ffaa;">⚠️ Indicadores de Alerta</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div class="alert warning">
+                    <strong>Pro-Soluto Geral: 12,96%</strong><br>
+                    Próximo ao limite aceitável para o perfil da carteira
+                </div>
+                <div class="alert danger">
+                    <strong>Pro-Soluto Pós-Obra: 7,65%</strong><br>
+                    Exige atenção considerando a sensibilidade pós-entrega
+                </div>
+                <div class="alert warning">
+                    <strong>Comprometimento: 48%</strong><br>
+                    Dentro do teto, porém com pouca margem para ajustes
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulações -->
+        <div class="simulation-section">
+            <h3 style="text-align: center; margin-bottom: 30px; color: #0a4d3a;">🎯 Simulações Estratégicas</h3>
+            
+            <div class="simulation-tabs">
+                <button class="tab-button active" onclick="showSimulation(1)">Original</button>
+                <button class="tab-button" onclick="showSimulation(2)">Simulação 01</button>
+                <button class="tab-button" onclick="showSimulation(3)">Simulação 02</button>
+                <button class="tab-button" onclick="showSimulation(4)">Simulação 03</button>
+            </div>
+
+            <div id="sim1" class="simulation-content active">
+                <h4 style="text-align: center; margin-bottom: 20px;">📋 Cenário Original de Venda </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 30px;">
+                    <div class="chart-card">
+                        <h4>% Compromentimento de Renda </h4>
+                        <canvas id="originalProSolutoChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4>% Pós-Obra</h4>
+                        <canvas id="originalComprometimentoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sim2" class="simulation-content">
+                <h4 style="text-align: center; margin-bottom: 20px;">🔄 Simulação 01 - Inclusão Entrada Moradia</h4>
+                <div class="alert danger">
+                    <strong>Impacto:</strong> Entrada moradia incluída no pro-soluto com condições atuais<br>
+                    <strong>Resultado:</strong> Degradação crítica dos indicadores financeiros<br>
+                    <strong>Risco:</strong> Cenário insustentável para a maioria dos contratos
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 30px;">
+                    <div class="chart-card">
+                        <h4>% Compromentimento de Renda</h4>
+                        <canvas id="sim1ProSolutoChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4>% Pós-Obra</h4>
+                        <canvas id="sim1ComprometimentoChart"></canvas>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="color: #0a4d3a; margin-bottom: 15px;">⚠️ Impactos Críticos da Simulação 01</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                        <div style="background: #fff0f0; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>❌ V. Acácia - Acima 70%:</strong><br>
+                            3 → 43 clientes (+1.333%)
+                        </div>
+                        <div style="background: #fff0f0; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>❌ V. Senna - Acima 70%:</strong><br>
+                            2 → 21 clientes (+950%)
+                        </div>
+                        <div style="background: #fff0f0; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>❌ V. Acácia - Até 50%:</strong><br>
+                            67 → 16 clientes (-76%)
+                        </div>
+                        <div style="background: #fff0f0; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>❌ V. Senna - Até 50%:</strong><br>
+                            71 → 7 clientes (-90%)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sim3" class="simulation-content">
+                <h4 style="text-align: center; margin-bottom: 20px;">💡 Simulação 02 - Desconto 50% + 72 Parcelas</h4>
+                <div class="alert warning">
+                    <strong>Condições:</strong> Desconto de 50% da entrada (R$ 10k) + parcelamento em 72x<br>
+                    <strong>Perda Estimada:</strong> R$ 2.150MM<br>
+                    <strong>Resultado:</strong> Cenário mais equilibrado com melhoria nos indicadores (Visão Perfil Financeiro)
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 30px;">
+                    <div class="chart-card">
+                        <h4>Cenário Pro-Soluto</h4>
+                        <canvas id="sim2ProSolutoChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4>Cenário Comprometimento</h4>
+                        <canvas id="sim2ComprometimentoChart"></canvas>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="color: #0a4d3a; margin-bottom: 15px;">📊 Impactos da Simulação 02</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                        <div style="background: #f0fff0; padding: 15px; border-radius: 8px; border-left: 3px solid #1a5f4a;">
+                            <strong>⚠️ V. Acácia - Até 50%:</strong><br>
+                            67 → 41 clientes                         </div>
+                        <div style="background: #f0fff0; padding: 15px; border-radius: 8px; border-left: 3px solid #1a5f4a;">
+                            <strong>⚠️ V. Senna - Até 50%:</strong><br>
+                            71 → 38 clientes 
+                        </div>
+                        <div style="background: #fff8e7; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>⚠️ Investimento:</strong><br>
+                            R$ 2,15M em desconto
+                        </div>
+                        <div style="background: #f0fff0; padding: 15px; border-radius: 8px; border-left: 3px solid #1a5f4a;">
+                            <strong>✅ Resultado:</strong><br>
+                            Cenário mais equilibrado
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sim4" class="simulation-content">
+                <h4 style="text-align: center; margin-bottom: 20px;">🏠 Simulação 03 - Distrato e Revenda</h4>
+                <div class="alert danger">
+                    <strong>Estratégia:</strong> Distrato das unidades + revenda com acréscimo de 1,66%<br>
+                    <strong>Reelmbosar para o Cliente :</strong> R$ 612.281,23<br>
+                    <strong>Custo de Revenda:</strong> R$ 763.115,91 <br>
+                    <strong>Impacto Comercial:</strong> Velocidade de Vendas e Concorrencia Entre Proprios Produtos 
+                </div>
+                
+                <div style="background: #f8fff8; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                    <h4 style="color: #0a4d3a; margin-bottom: 15px;">💼 Nova Condição de Venda</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div><strong>Sinal:</strong> R$ 499</div>
+                        <div><strong>Mensais:</strong> 72 parcelas</div>
+                        <div><strong>Aprovação Caixa:</strong> 70%</div>
+                        <div><strong>Parcela:</strong> Fixa</div>
+                    </div>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <h4 style="color: #0a4d3a; margin-bottom: 15px;">💰 Análise Financeira por Empreendimento</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                        <div style="background: #fff0f0; padding: 20px; border-radius: 10px; border-left: 4px solid #66ffaa;">
+                            <h5>🏢 Vitória Acácia</h5>
+                            <p><strong>VGV:</strong> R$ 27.558.587</p>
+                            <p><strong>Comissão Paga:</strong> R$ 591.408 (2,15%)</p>
+                            <p><strong>Impacto:</strong> Alto risco de perda(Perda Comissão Paga ao Mercado)</p>
+                            <p><strong>Concentração:</strong> 77% do custo total</p>
+                        </div>
+                        <div style="background: #f0fff0; padding: 20px; border-radius: 10px; border-left: 4px solid #1a5f4a;">
+                            <h5>🏢 Vitória Senna</h5>
+                            <p><strong>VGV:</strong> R$ 18.366.268</p>
+                            <p><strong>Comissão Paga:</strong> R$ 171.708 (0,93%)</p>
+                            <p><strong>Impacto:</strong> Risco controlado(Perca ref. a Liderança)</p>
+                            <p><strong>Concentração:</strong> 23% do custo total</p>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Empreendimento</th>
+                            <th>VGV na Venda</th>
+                            <th>Custo Comissão</th>
+                            <th>% Comissão</th>
+                            <th>VGV Médio Atualizado</th>
+                   
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Vitória Acácia</td>
+                            <td>R$ 27.558.587</td>
+                            <td>R$ 591.408</td>
+                            <td>2,15%</td>
+                            <td> R$ 221.640,49 </td>
+                      
+                        </tr>
+                        <tr>
+                            <td>Vitória Senna</td>
+                            <td>R$ 18.366.268</td>
+                            <td>R$ 171.708</td>
+                            <td>0,93%</td>
+                            <td> R$ 220.065,60</td>
+                   
+                        </tr>
+                        <tr style="background: #f0fff0; font-weight: bold;">
+                            <td>Total Geral</td>
+                            <td>R$ 45.924.855</td>
+                            <td>R$ 763.116</td>
+                            <td>1,66%</td>
+                            <td>  R$ 221.003,21  </td>
+                   
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 20px;">
+                    <h4 style="color: #0a4d3a; margin-bottom: 15px;">⚡ Pontos de Atenção</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px;">
+                        <div style="background: #f8fff8; padding: 15px; border-radius: 8px; border-left: 3px solid #0a4d3a;">
+                            <strong>🔄 Avaliar Revenda Sem Nova Comissão para Liderança</strong><br>
+                      
+                        </div>
+                        <div style="background: #f8fff8; padding: 15px; border-radius: 8px; border-left: 3px solid #1a5f4a;">
+                            <strong>💸 % Pós-Obra</strong><br>
+                            16% a 18%
+                        </div>
+                        <div style="background: #f8fff8; padding: 15px; border-radius: 8px; border-left: 3px solid #66ffaa;">
+                            <strong>🎯 Compromentimento de Renda</strong><br>
+                            65% de Compromentimento na Parcela Fixa
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumo Executivo -->
+        <div class="simulation-section">
+            <h3 style="text-align: center; margin-bottom: 20px; color: #0a4d3a;">📈 Resumo Executivo</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div style="background: #e8f5f0; padding: 20px; border-radius: 10px; border-left: 4px solid #0a4d3a;">
+                    <h4>💼 Base Analisada</h4>
+                    <p>215 clientes distribuídos entre Vitória Acácia (128) e Vitória Senna (87), com 61% dos contratos sem parcela fixa.</p>
+                </div>
+                <div style="background: #f0fff0; padding: 20px; border-radius: 10px; border-left: 4px solid #66ffaa;">
+                    <h4>⚠️ Riscos Identificados</h4>
+                    <p>Pro-soluto geral próximo ao limite e comprometimento de renda elevado indicam necessidade de atenção especial.</p>
+                </div>
+                <div style="background: #f8fff8; padding: 20px; border-radius: 10px; border-left: 4px solid #1a5f4a;">
+                    <h4>🎯 Recomendações</h4>
+                    <p>Avaliar cuidadosamente as simulações apresentadas considerando impactos financeiros e comerciais de cada cenário.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração global dos gráficos
+        Chart.defaults.font.family = 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif';
+        Chart.defaults.color = '#0a4d3a';
+
+        // Gráfico de Distribuição por Empreendimento
+        const ctx1 = document.getElementById('empreendimentoChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'doughnut',
+            data: {
+                labels: ['Vitória Acácia', 'Vitória Senna'],
+                datasets: [{
+                    data: [128, 87],
+                    backgroundColor: ['#0a4d3a', '#1a5f4a'],
+                    borderWidth: 3,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Gráfico de Custo de Comissão
+        const ctx2 = document.getElementById('comissaoChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Vitória Acácia', 'Vitória Senna'],
+                datasets: [{
+                    label: 'Custo Comissão (R$)',
+                    data: [591407.57, 171708.34],
+                    backgroundColor: ['#66ffaa', '#1a5f4a'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Gráficos de Simulação Original
+        const ctxOriginalPro = document.getElementById('originalProSolutoChart').getContext('2d');
+        new Chart(ctxOriginalPro, {
+            type: 'bar',
+            data: {
+                labels: ['Até 50%', 'Até 55%', 'Até 60%', 'Até 65%', 'Acima 70%'],
+                datasets: [{
+                    label: 'Vitória Acácia',
+                    data: [67, 33, 15, 10, 3],
+                    backgroundColor: '#0a4d3a'
+                }, {
+                    label: 'Vitória Senna',
+                    data: [71, 13, 0, 1, 2],
+                    backgroundColor: '#1a5f4a'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        const ctxOriginalComp = document.getElementById('originalComprometimentoChart').getContext('2d');
+        new Chart(ctxOriginalComp, {
+            type: 'bar',
+            data: {
+                labels: ['Até 8%', 'Até 12%', 'Até 18%', 'Até 20%', 'Acima 20%'],
+                datasets: [{
+                    label: 'Vitória Acácia',
+                    data: [55, 68, 5, 0, 0],
+                    backgroundColor: '#0a4d3a'
+                }, {
+                    label: 'Vitória Senna',
+                    data: [62, 25, 0, 0, 0],
+                    backgroundColor: '#1a5f4a'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Simulação 01 - Comparativo Pro-Soluto
+        const ctxSim1Pro = document.getElementById('sim1ProSolutoChart').getContext('2d');
+        new Chart(ctxSim1Pro, {
+            type: 'bar',
+            data: {
+                labels: ['Até 50%', 'Até 55%', 'Até 60%', 'Até 65%', 'Acima 70%'],
+                datasets: [{
+                    label: 'Original - V. Acácia',
+                    data: [67, 33, 15, 10, 3],
+                    backgroundColor: '#0a4d3a',
+                    borderRadius: 4
+                }, {
+                    label: 'Novo - V. Acácia',
+                    data: [16, 18, 21, 30, 43],
+                    backgroundColor: '#66ffaa',
+                    borderRadius: 4
+                }, {
+                    label: 'Original - V. Senna',
+                    data: [71, 13, 0, 1, 2],
+                    backgroundColor: '#1a5f4a',
+                    borderRadius: 4
+                }, {
+                    label: 'Novo - V. Senna',
+                    data: [7, 15, 23, 21, 21],
+                    backgroundColor: '#a3d9a3',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { 
+                    y: { beginAtZero: true },
+                    x: { stacked: false }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { fontSize: 10 }
+                    },
+                    title: {
+                        display: true,
+                        text: ''
+                    }
+                }
+            }
+        });
+
+        const ctxSim1Comp = document.getElementById('sim1ComprometimentoChart').getContext('2d');
+        new Chart(ctxSim1Comp, {
+            type: 'bar',
+            data: {
+                labels: ['Até 8%', 'Até 12%', 'Até 18%', 'Até 20%', 'Acima 20%'],
+                datasets: [{
+                    label: 'Original - V. Acácia',
+                    data: [55, 68, 5, 0, 0],
+                    backgroundColor: '#0a4d3a',
+                    borderRadius: 4
+                }, {
+                    label: 'Novo - V. Acácia',
+                    data: [1, 7, 68, 26, 26],
+                    backgroundColor: '#66ffaa',
+                    borderRadius: 4
+                }, {
+                    label: 'Original - V. Senna',
+                    data: [62, 25, 0, 0, 0],
+                    backgroundColor: '#1a5f4a',
+                    borderRadius: 4
+                }, {
+                    label: 'Novo - V. Senna',
+                    data: [5, 16, 65, 1, 0],
+                    backgroundColor: '#a3d9a3',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { 
+                    y: { beginAtZero: true }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { fontSize: 10 }
+                    },
+                    title: {
+                        display: true,
+                        text: ''
+                    }
+                }
+            }
+        });
+
+        // Simulação 02 - Cenário Otimizado
+        const ctxSim2Pro = document.getElementById('sim2ProSolutoChart').getContext('2d');
+        new Chart(ctxSim2Pro, {
+            type: 'bar',
+            data: {
+                labels: ['Até 50%', 'Até 55%', 'Até 60%', 'Até 65%', 'Acima 70%'],
+                datasets: [{
+                    label: 'Original - V. Acácia',
+                    data: [67, 33, 15, 10, 3],
+                    backgroundColor: '#0a4d3a',
+                    borderRadius: 4
+                }, {
+                    label: 'Cenário 10K+72x - V. Acácia',
+                    data: [41, 24, 36, 17, 10],
+                    backgroundColor: '#66ffaa',
+                    borderRadius: 4
+                }, {
+                    label: 'Original - V. Senna',
+                    data: [71, 13, 0, 1, 2],
+                    backgroundColor: '#1a5f4a',
+                    borderRadius: 4
+                }, {
+                    label: 'Cenário 10K+72x - V. Senna',
+                    data: [38, 28, 17, 2, 2],
+                    backgroundColor: '#a3d9a3',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { 
+                    y: { beginAtZero: true }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { fontSize: 10 }
+                    },
+                    title: {
+                        display: true,
+                        text: ''
+                    }
+                }
+            }
+        });
+
+        const ctxSim2Comp = document.getElementById('sim2ComprometimentoChart').getContext('2d');
+        new Chart(ctxSim2Comp, {
+            type: 'bar',
+            data: {
+                labels: ['Até 8%', 'Até 12%', 'Até 18%', 'Até 20%', 'Acima 20%'],
+                datasets: [{
+                    label: 'Original - V. Acácia',
+                    data: [55, 68, 5, 0, 0],
+                    backgroundColor: '#0a4d3a',
+                    borderRadius: 4
+                }, {
+                    label: 'Cenário 10K+72x - V. Acácia',
+                    data: [13, 51, 55, 6, 3],
+                    backgroundColor: '#66ffaa',
+                    borderRadius: 4
+                }, {
+                    label: 'Original - V. Senna',
+                    data: [62, 25, 0, 0, 0],
+                    backgroundColor: '#1a5f4a',
+                    borderRadius: 4
+                }, {
+                    label: 'Cenário 10K+72x - V. Senna',
+                    data: [34, 52, 1, 0, 0],
+                    backgroundColor: '#a3d9a3',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { 
+                    y: { beginAtZero: true }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { fontSize: 10 }
+                    },
+                    title: {
+                        display: true,
+                        text: ''
+                    }
+                }
+            }
+        });
+
+        // Função para alternar simulações
+        function showSimulation(simNumber) {
+            // Esconder todos os conteúdos
+            document.querySelectorAll('.simulation-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remover classe active de todos os botões
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Mostrar o conteúdo selecionado
+            document.getElementById('sim' + simNumber).classList.add('active');
+            
+            // Ativar o botão correspondente
+            event.target.classList.add('active');
+        }
+
+        // Animação de entrada dos elementos
+        window.addEventListener('load', () => {
+            const cards = document.querySelectorAll('.kpi-card, .chart-card, .simulation-section');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.6s ease';
+                    
+                    requestAnimationFrame(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    });
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>
